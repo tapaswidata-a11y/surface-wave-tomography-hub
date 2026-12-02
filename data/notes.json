@@ -1,0 +1,13 @@
+{
+  "study_title": "Surface Wave Tomography of the Indo-Burma Ranges & Surrounding Basins",
+  "researcher": "Tapaswi",
+  "current_phase": "20-Event Prototype Complete (Steps 1\u20136)",
+  "experiment_log": [
+    {
+      "date": "2026-12-02",
+      "title": "20-Event Prototype Pipeline Completed (Steps 1\u20136)",
+      "summary": "Ran Step 4 (1.0\u00b0 & 1.5\u00b0 checkerboards + Zelt R), Step 5 (640 active nodes inverted via CPS surf96), and Step 6 (7.5\u201365 km depth slices & cross-sections). Resolved core (R >= 0.7) spans 20\u00b0\u201328\u00b0N, 91\u00b0\u201398\u00b0E at 20\u201335 s.",
+      "next_action": "Extend TARGET_PERIODS in Step 3 up to 60\u201380 s and integrate the 76 events in New_Events_With_Magnitude."
+    }
+  ]
+}

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Surface Wave Tomography Research Hub — PhD Notebook</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div>
+      <div class="brand-tag">PhD Research Hub</div>
+      <div class="brand-title">Surface Wave Tomography</div>
+      <div class="brand-sub">Indo-Burma Ranges &amp; Surrounding Basins</div>
+      <nav class="nav-links">
+        <a href="#overview">1. Overview &amp; Metrics</a>
+        <a href="#theory">2. Understanding Tomography</a>
+        <a href="#theses">3. Thesis Methodologies</a>
+        <a href="#roadmap">4. My PhD Methodology</a>
+        <a href="#results">5. 20-Event Trial Results</a>
+        <a href="#codes">6. Code &amp; Script Locations</a>
+        <a href="#updates">7. Experiment Log &amp; Sync</a>
+      </nav>
+    </div>
+    <div class="sidebar-footer">
+      <button id="themeToggle" class="theme-btn">Switch to Dark Mode</button>
+      <div id="lastSynced">Last synced: loading...</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- Hero -->
+    <div id="overview" class="hero">
+      <div class="hero-kicker">Living Research Documentation &amp; Reproducible Pipeline</div>
+      <h1>Surface Wave Tomography: Theory, Literature, Pipeline &amp; Trial Results</h1>
+      <p>
+        A complete technical reference synthesizing <strong>Liang (2026)</strong> [DSurfTomo] and <strong>Borah (2013)</strong> [FMST + Two-Plane-Wave], documenting the physics of surface wave tomography, our PhD implementation roadmap, and live results from our 20-event <code>do_mft</code> prototype (Steps 1–6).
+      </p>
+    </div>
+
+    <!-- KPI Grid -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Earthquakes (Trial)</div>
+        <div class="kpi-val" id="kpiEvents">—</div>
+        <div class="kpi-sub">Picked via CPS <code>do_mft</code></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Clean / Raw Picks</div>
+        <div class="kpi-val" id="kpiCleanPicks">—</div>
+        <div class="kpi-sub">590 unique ray paths</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Inverted Period Band</div>
+        <div class="kpi-val" id="kpiPeriods">—</div>
+        <div class="kpi-sub">0.5° × 0.5° (952 cells)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Best 1.5° Checkerboard r</div>
+        <div class="kpi-val" id="kpiBestR">—</div>
+        <div class="kpi-sub">At 35 s (2% noise)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">3D Vs Nodes Solved</div>
+        <div class="kpi-val" id="kpiNodes">—</div>
+        <div class="kpi-sub">Mean RMS: <span id="kpiNodeRms">—</span></div>
+      </div>
+    </div>
+
+    <!-- Section 2: Understanding Tomography -->
+    <section id="theory">
+      <div class="section-header">
+        <h2>2. Understanding Surface Wave Tomography</h2>
+        <span class="badge">Theory &amp; Equations</span>
+      </div>
+
+      <div class="card-grid">
+        <div class="card">
+          <h3>2.1 Surface Wave Dispersion Physics</h3>
+          <p>Rayleigh and Love waves are dispersive because longer-period waves penetrate deeper into the Earth, where shear-wave velocity $V_S$ generally increases with depth.</p>
+          <div class="eq-box">
+            $$c(\omega) = \frac{\omega}{k(\omega)}, \qquad U(\omega) = \frac{d\omega}{dk} = \frac{c}{1 - \frac{\omega}{c}\frac{dc}{d\omega}}$$
+          </div>
+          <ul>
+            <li><strong>Phase Velocity $c(T)$:</strong> Speed of an individual monochromatic wave crest. Requires knowing the source initial phase (or inter-station EGFs with a $\pi/4$ shift).</li>
+            <li><strong>Group Velocity $U(T)$:</strong> Speed of the wave-packet energy envelope. Directly measurable from single-station earthquake recordings via MFT / AFTAN without knowing the source mechanism.</li>
+            <li><strong>Depth Sensitivity:</strong> Fundamental-mode Rayleigh waves at period $T$ are primarily sensitive to $V_S$ at depths around $\sim \lambda/3$ to $\lambda/2$ (e.g., $T = 10\text{ s}$ probes shallow basins $5\text{–}15\text{ km}$; $T = 35\text{ s}$ probes mid-to-lower crust $25\text{–}45\text{ km}$; $T = 80\text{ s}$ probes upper mantle $80\text{–}120\text{ km}$).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>2.2 Forward Problem &amp; Linearization</h3>
+          <p>For a ray path $L_i$ between source and receiver at period $T$, the traveltime $t_i$ is the path integral of slowness $s(\mathbf{x}) = 1 / U(\mathbf{x})$:</p>
+          <div class="eq-box">
+            $$t_i(T) = \int_{L_i} s(\mathbf{x}, T)\,dl \quad \Longrightarrow \quad \delta t_i = t_i^{\text{obs}} - t_i^0 = \sum_{j=1}^{M} G_{ij}\,\delta s_j$$
+          </div>
+          <ul>
+            <li><strong>Sensitivity Matrix $\mathbf{G}$:</strong> $G_{ij}$ is the exact arc length (km) of ray $i$ inside grid cell $j$.</li>
+            <li><strong>Reference Model $s_0$:</strong> Harmonic mean of observed velocities ($s_0 = \overline{1/U_i}$), giving $t_i^0 = \Delta_i s_0$.</li>
+            <li><strong>Curved vs. Straight Rays:</strong> Straight great-circle rays work well for smooth regional gradients, whereas FMM (Eikonal solver) and `DSurfTomo` re-trace curved rays honoring Fermat's Principle in strong lateral contrasts.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>2.3 Regularized Inverse Problem (LSQR &amp; L-Curve)</h3>
+          <p>Because ray coverage is uneven, $\mathbf{G}\,\delta\mathbf{s} = \delta\mathbf{t}$ is mixed-determined. We minimize a Tikhonov objective balancing data misfit, spatial smoothness, and model norm:</p>
+          <div class="eq-box">
+            $$\Phi(\delta\mathbf{s}) = \|\mathbf{G}\,\delta\mathbf{s} - \delta\mathbf{t}\|_2^2 + \lambda_L^2 \|\mathbf{L}\,\delta\mathbf{s}\|_2^2 + \lambda_D^2 \|\delta\mathbf{s}\|_2^2$$
+          </div>
+          <ul>
+            <li><strong>Laplacian $\mathbf{L}$:</strong> 5-point discrete 2D Laplacian penalizing rough jumps between adjacent cells.</li>
+            <li><strong>L-Curve Trade-off:</strong> Plotting model roughness $\|\mathbf{L}\delta\mathbf{s}\|_2$ against data misfit $\|\mathbf{G}\delta\mathbf{s}-\delta\mathbf{t}\|_2$ for varying $\lambda_L$ identifies the optimal "corner" (avoiding under-damped speckles or over-smoothed blurring).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>2.4 Resolution &amp; 1D-to-3D $V_S$ Inversion</h3>
+          <p>Ray hit-counts alone do not guarantee resolution—rays must <em>cross</em> at multiple azimuths.</p>
+          <div class="eq-box">
+            $$R_i = 1 - \frac{\sum_{k \in \mathcal{N}(i)} (v_k^{\text{true}} - v_k^{\text{rec}})^2}{\sum_{k \in \mathcal{N}(i)} \left[(v_k^{\text{true}})^2 + (v_k^{\text{rec}})^2\right]}$$
+          </div>
+          <ul>
+            <li><strong>Zelt (1998) Resolvability $R$:</strong> Measures local checkerboard recovery ($R=1$ is perfect; $R \ge 0.7$ marks well-resolved structure).</li>
+            <li><strong>2-Step vs. 1-Step 3D:</strong> Classic 2-step tomography inverts 2D $U(x,y;T)$ maps first, then runs 1D $V_S(z)$ inversion (`surf96`) at every grid node. Direct 1-step (`DSurfTomo`) inverts path dispersion directly for 3D $V_S(x,y,z)$.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Both Theses -->
+    <section id="theses">
+      <div class="section-header">
+        <h2>3. Literature Methodologies: Liang (2026) vs. Borah (2013)</h2>
+        <span class="badge">Reference Theses</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Aspect</th>
+              <th>Liang (2026) — Burma Plate</th>
+              <th>Borah (2013) — Dharwar Craton</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Architecture</strong></td>
+              <td><strong>1-Step Direct 3D Inversion (<code>DSurfTomo</code>)</strong> — no intermediate 2D maps.</td>
+              <td><strong>Classic 2-Step Inversion</strong> — 2D period maps first, then node-by-node 1D/3D $V_S$.</td>
+            </tr>
+            <tr>
+              <td><strong>Data Combination</strong></td>
+              <td>Unified: Ambient noise (7–50 s, 90 stations) + 100 regional events (15–100 s) + Bai et al. (2021).</td>
+              <td>Two tracks: Ch. 4 Crustal ANT (5–28 s, 35 stations) &amp; Ch. 5 Mantle Earthquakes (20–80 s, 113 events).</td>
+            </tr>
+            <tr>
+              <td><strong>Noise Pre-Processing</strong></td>
+              <td><code>NoisePy</code>; 12-hr segments; frequency-domain <strong>phase-only</strong> normalization; -800 to 800 s lag.</td>
+              <td>1-hr blocks; time-domain clipping ($&gt;10\times$ abs. mean) + spectral whitening; -300 to 300 s lag.</td>
+            </tr>
+            <tr>
+              <td><strong>Dispersion Tool</strong></td>
+              <td><code>AFTAN</code> (CPS) with phase-matched filtering; $\Delta \ge 3\tau v$.</td>
+              <td><code>MFT</code> (Ch. 4 group) &amp; 10 mHz Butterworth Fourier amplitude/phase (Ch. 5).</td>
+            </tr>
+            <tr>
+              <td><strong>Noise–Event Bias</strong></td>
+              <td>277 overlapping paths ($&lt;50\text{ km}$); 3rd-degree polynomial subtraction for 17–50 s ($\sim 0.2\text{ km/s}$).</td>
+              <td>Cross-checked against 2 earthquake paths &amp; Pasyanos (2005); no joint inversion.</td>
+            </tr>
+            <tr>
+              <td><strong>Forward &amp; Inverse</strong></td>
+              <td>3D curved ray tracing (Fermat) + Tikhonov LSQR ($\lambda=50$ via L-curve); $0.5^\circ \times 0.5^\circ \times 19$ depths.</td>
+              <td>Ch. 4: <code>FMST</code> (FMM Eikonal + Subspace, $\varepsilon=0.5, \eta=2$). Ch. 5: Two-Plane-Wave (simulated annealing, $L_w=3\lambda/4$) + Herrmann &amp; Ammon 1D $V_S$.</td>
+            </tr>
+            <tr>
+              <td><strong>Validation</strong></td>
+              <td>$1.0^\circ, 1.5^\circ, 2.0^\circ$ checkerboards (2% &amp; 4% noise) + <code>CPS</code> vs. <code>BayHunter</code> initial-model test.</td>
+              <td>$0.5^\circ$ ($\pm 8\%$) checkerboard + Zelt $R$ ($75\%$ cells $R=0.9$) + *a posteriori* error maps.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="fig-grid">
+        <div class="fig-card poster-card">
+          <img src="assets/figures/poster1_liang_2026.png" alt="Poster 1 Liang 2026" />
+          <div class="fig-cap">
+            <strong>Poster 1: Liang (2026) — Direct 3D Surface Wave Tomography (DSurfTomo)</strong>
+            Click to zoom. Covers NoisePy + regional events + bias correction + DSurfTomo workflow.
+          </div>
+        </div>
+        <div class="fig-card poster-card">
+          <img src="assets/figures/poster2_borah_2013.png" alt="Poster 2 Borah 2013" />
+          <div class="fig-cap">
+            <strong>Poster 2: Borah (2013) — Two-Stage Tomography (FMST + Two-Plane-Wave)</strong>
+            Click to zoom. Covers Ch. 4 crustal ANT and Ch. 5 shallow mantle TPW tomography.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: My PhD Methodology -->
+    <section id="roadmap">
+      <div class="section-header">
+        <h2>4. Methodology That I Will Apply (PhD Roadmap)</h2>
+        <span class="badge">Execution Plan</span>
+      </div>
+
+      <div class="card-grid">
+        <div class="card">
+          <h3>Phase 1: 20-Event Prototype (Completed Today)</h3>
+          <ul>
+            <li><strong>Step 1–2:</strong> Harvest CPS <code>do_mft</code> group velocity picks, enforce physical bounds ($1.5\text{–}4.5\text{ km/s}$), and build sparse great-circle matrix $\mathbf{G}$ on a $0.5^\circ \times 0.5^\circ$ grid.</li>
+            <li><strong>Step 3–4:</strong> Run 2D damped/smoothed LSQR tomography (10–35 s) and validate spatial resolution with $1.0^\circ$ &amp; $1.5^\circ$ checkerboards + Zelt resolvability $R$.</li>
+            <li><strong>Step 5–6:</strong> Invert regional &amp; node-by-node 1D $V_S(z)$ using CPS <code>surf96</code> and compile 3D depth slices &amp; cross-sections.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Phase 2: Full-Dataset Scale-Up (Next)</h3>
+          <ul>
+            <li><strong>Extend Periods:</strong> Expand Step 3–6 from $10\text{–}35\text{ s}$ up to $60\text{–}80\text{ s}$ (clean picks already exist up to $200\text{ s}$) to constrain lithospheric mantle depths ($40\text{–}100\text{ km}$).</li>
+            <li><strong>Add Events:</strong> Integrate the 76 additional events in <code>New_Events_With_Magnitude/</code> to close azimuthal gaps and increase smoothing ($\lambda_L$) cleanly.</li>
+            <li><strong>Ambient Noise + Bias Correction:</strong> Combine <code>ambinat_noise_tomography/</code> (short periods 5–20 s) with earthquake dispersion after a Liang-style overlapping-path bias audit, then run <code>DSurfTomo</code>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fig-grid">
+        <div class="fig-card poster-card">
+          <img src="assets/figures/poster3_action_plan.png" alt="Poster 3 PhD Action Plan" />
+          <div class="fig-cap">
+            <strong>Poster 3: PhD Weekly Development Action Plan</strong>
+            Click to zoom. Detailed step-by-step progression from 20-event <code>do_mft</code> prototype to final 3D $V_S$.
+          </div>
+        </div>
+        <div class="fig-card poster-card">
+          <img src="assets/figures/poster4_results.png" alt="Poster 4 Completed Results Workflow" />
+          <div class="fig-cap">
+            <strong>Poster 4: Completed Steps 1–6 Workflow &amp; Embedded Results</strong>
+            Click to zoom. Visual summary of all 6 completed pipeline stages with generated outputs.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Trial Results (Steps 1-6) -->
+    <section id="results" class="tab-container">
+      <div class="section-header">
+        <h2>5. Trial Results: 20-Event Prototype (Steps 1–6)</h2>
+        <span class="badge">Live Data from results.json</span>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-target="tabStep1">Step 1: QC</button>
+        <button class="tab-btn" data-target="tabStep2">Step 2: Raypaths</button>
+        <button class="tab-btn" data-target="tabStep3">Step 3: 2D Maps</button>
+        <button class="tab-btn" data-target="tabStep4">Step 4: Resolution</button>
+        <button class="tab-btn" data-target="tabStep5">Step 5: 1D surf96</button>
+        <button class="tab-btn" data-target="tabStep6">Step 6: 3D Vs</button>
+      </div>
+
+      <div id="tabStep1" class="tab-panel active">
+        <div class="fig-grid">
+          <div class="fig-card"><img src="assets/figures/step1_raw_vs_clean.png" alt="Raw vs Clean" /><div class="fig-cap"><strong>Raw vs. Cleaned Dispersion Curves</strong>23,726 raw picks filtered to 17,460 clean picks across 590 paths.</div></div>
+          <div class="fig-card"><img src="assets/figures/step1_qc_breakdown.png" alt="QC Breakdown" /><div class="fig-cap"><strong>QC Rejection Breakdown</strong>Outlier &amp; velocity-bound rejection statistics.</div></div>
+          <div class="fig-card"><img src="assets/figures/step1_path_count.png" alt="Path Count" /><div class="fig-cap"><strong>Path Count by Period</strong>Ray-path availability from 2 s to 200 s.</div></div>
+        </div>
+        <div class="table-wrap" id="tableQcEvents"></div>
+      </div>
+
+      <div id="tabStep2" class="tab-panel">
+        <div class="fig-grid">
+          <div class="fig-card"><img src="assets/figures/step2_raypaths.png" alt="Raypaths" /><div class="fig-cap"><strong>Great-Circle Raypath Coverage</strong>590 unique event–station paths across 15°–32°N, 88°–102°E.</div></div>
+          <div class="fig-card"><img src="assets/figures/step2_hit_heatmap.png" alt="Hit Heatmap" /><div class="fig-cap"><strong>Cell Hit-Count Heatmap</strong>0.5° × 0.5° grid hit density (952 cells).</div></div>
+          <div class="fig-card"><img src="assets/figures/step2_azimuth_gap.png" alt="Azimuthal Gap" /><div class="fig-cap"><strong>Azimuthal Gap Map</strong>Identifies well-crossed core vs. edge smearing zones.</div></div>
+        </div>
+      </div>
+
+      <div id="tabStep3" class="tab-panel">
+        <div class="fig-grid">
+          <div class="fig-card"><img src="assets/figures/step3_abs_vel.png" alt="2D Group Velocity" /><div class="fig-cap"><strong>Absolute Group Velocity Maps (10–35 s)</strong>LSQR inversion ($\lambda_L=15, \lambda_D=1$), masked at $N_{\text{hits}} &lt; 3$.</div></div>
+          <div class="fig-card"><img src="assets/figures/step3_rel_pert.png" alt="Relative Perturbation" /><div class="fig-cap"><strong>Relative Velocity Perturbations (%)</strong>Percent deviation $\delta U / U_0$ relative to period mean.</div></div>
+          <div class="fig-card"><img src="assets/figures/step3_lcurve.png" alt="L-Curve" /><div class="fig-cap"><strong>L-Curve Trade-Off</strong>Roughness vs. misfit across smoothing weights.</div></div>
+          <div class="fig-card"><img src="assets/figures/step3_residuals.png" alt="Residuals" /><div class="fig-cap"><strong>Traveltime Residual Fit</strong>Before vs. after inversion residual distributions.</div></div>
+        </div>
+        <div class="table-wrap" id="tableMisfit"></div>
+      </div>
+
+      <div id="tabStep4" class="tab-panel">
+        <div class="fig-grid">
+          <div class="fig-card"><img src="assets/figures/step4_cb_1p5deg.png" alt="1.5 deg Checkerboard" /><div class="fig-cap"><strong>1.5° × 1.5° Checkerboard Recovery</strong>±8% input with 2% Gaussian noise; well resolved at 20–35 s ($r=0.64\text{–}0.69$).</div></div>
+          <div class="fig-card"><img src="assets/figures/step4_zelt_r.png" alt="Zelt Resolvability" /><div class="fig-cap"><strong>Zelt (1998) Resolvability Maps</strong>White contour ($R = 0.7$) outlines the reliable IBR/CMB/Bengal core.</div></div>
+          <div class="fig-card"><img src="assets/figures/step4_cb_1p0deg.png" alt="1.0 deg Checkerboard" /><div class="fig-cap"><strong>1.0° × 1.0° Checkerboard Recovery</strong>Demonstrates why 20 events need 1.5°+ scale or more events for 1.0° resolution.</div></div>
+        </div>
+        <div class="table-wrap" id="tableCheckerboard"></div>
+      </div>
+
+      <div id="tabStep5" class="tab-panel">
+        <div class="fig-grid">
+          <div class="fig-card"><img src="assets/figures/step5_1d_ref.png" alt="1D Reference Vs" /><div class="fig-cap"><strong>Regional 1D Reference $V_S$ &amp; Fit</strong>CPS <code>surf96</code> fit to mean 10–35 s dispersion (RMS = 0.0081 km/s).</div></div>
+          <div class="fig-card"><img src="assets/figures/step5_sample_nodes.png" alt="Sample Nodes" /><div class="fig-cap"><strong>Representative Tectonic Node Profiles</strong>Bengal Basin, Indo-Burma Ranges, CMB, and Shan Plateau.</div></div>
+        </div>
+      </div>
+
+      <div id="tabStep6" class="tab-panel">
+        <div class="fig-grid">
+          <div class="fig-card"><img src="assets/figures/step6_depth_slices.png" alt="3D Depth Slices" /><div class="fig-cap"><strong>3D $V_S$ Depth Slices (7.5–65 km)</strong>Dashed black contour marks the Step 4 Zelt $R = 0.7$ resolved core.</div></div>
+          <div class="fig-card"><img src="assets/figures/step6_cross_sections.png" alt="Cross Sections" /><div class="fig-cap"><strong>Vertical $V_S$ Cross-Sections (W–E &amp; S–N)</strong>Profiles along 23.75°N and 94.25°E from 0 to 80 km depth.</div></div>
+        </div>
+        <div class="table-wrap" id="tableVsStats"></div>
+      </div>
+    </section>
+
+    <!-- Section 6: Code & Script Locations -->
+    <section id="codes">
+      <div class="section-header">
+        <h2>6. Locations of Codes, Data &amp; Trial Scripts</h2>
+        <span class="badge">Workspace Map</span>
+      </div>
+
+      <div class="card">
+        <h3>Directory Structure &amp; Key Scripts</h3>
+        <pre><code>/home/tapaswi/PhD/Weeklydevelopment/Surface_wave/
+├── do_mft_dispersion.sh                     # Interactive CPS do_mft picking wrapper
+├── Tomography_disper/                       # 20+ picked event directories (.disp/.dsp)
+├── New_Events_With_Magnitude/               # 76 additional events ready for expansion
+└── Tomography_tutorial/
+    ├── 01_Data_Extraction_and_QC/           # bash run_step1.sh  (extract_and_qc_dispersion.py)
+    ├── 02_Raypath_Coverage/                 # bash run_step2.sh  (build_raypaths_and_matrix_G.py)
+    ├── 03_2D_Tomography/                    # bash run_step3.sh  (invert_2d_group_velocity.py)
+    ├── 04_Checkerboard_Resolution/          # bash run_step4.sh  (run_checkerboard_resolution.py)
+    ├── 05_Depth_Inversion/                  # bash run_step5.sh  (invert_1d_depth_surf96.py)
+    └── 06_3D_Velocity_Model/                # bash run_step6.sh  (plot_3d_vs_model.py)
+
+/home/tapaswi/ambinat_noise_tomography/      # Ambient noise cross-correlation &amp; tomography scripts
+/home/tapaswi/JOINT_inv/                     # CPS joint96 / surf96 reference models (int.mod, disp.d)
+/home/tapaswi/Thesis/
+├── Poster_1_Liang_2026_Tomography_Workflow.svg (.png)
+├── Poster_2_Borah_2013_Tomography_Workflow.svg (.png)
+├── Poster_3_PhD_Tomography_Action_Plan.svg (.png)
+├── Poster_4_Completed_Tomography_Workflow_and_Results.svg (.png)
+└── tomography_website/                      # This website + sync_results.py + publish.sh</code></pre>
+      </div>
+    </section>
+
+    <!-- Section 7: Experiment Log & How to Update -->
+    <section id="updates">
+      <div class="section-header">
+        <h2>7. Experiment Log &amp; How to Update With New Results</h2>
+        <span class="badge">Self-Updating Workflow</span>
+      </div>
+
+      <div class="card-grid">
+        <div class="card">
+          <h3>Two-Command Update &amp; Republish</h3>
+          <p>Whenever you re-run Steps 1–6 (for example, after adding more events or extending periods to 80 s), run these two commands in <code>/home/tapaswi/Thesis/tomography_website/</code>:</p>
+          <pre><code>cd /home/tapaswi/Thesis/tomography_website
+python3 sync_results.py
+bash publish.sh "Updated results with 80 events (10-80 s)"</code></pre>
+          <p><code>sync_results.py</code> automatically copies all updated PNGs and parses the latest CSVs into <code>data/results.json</code>, and <code>publish.sh</code> pushes to GitHub Pages.</p>
+        </div>
+
+        <div class="card">
+          <h3>Add an Experiment Log Note</h3>
+          <form id="addLogForm" style="display:flex;flex-direction:column;gap:8px;">
+            <input id="logDate" type="date" style="padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);" />
+            <input id="logTitle" type="text" placeholder="Run title (e.g., 80-Event Run, 10–80 s)" required style="padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);" />
+            <textarea id="logSummary" rows="2" placeholder="Key observations (misfit, checkerboard R, Vs features)..." required style="padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);"></textarea>
+            <input id="logNext" type="text" placeholder="Next action..." required style="padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);" />
+            <button type="submit" class="btn">Preview &amp; Download Updated notes.json</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="experimentLogList"></div>
+    </section>
+  </main>
+
+  <!-- Lightbox Modal -->
+  <div id="lightboxModal" class="modal">
+    <div class="modal-content">
+      <button id="lightboxClose" class="modal-close">&times;</button>
+      <img id="lightboxImg" src="" alt="Zoomed figure" />
+      <div id="lightboxCap" class="modal-caption"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
