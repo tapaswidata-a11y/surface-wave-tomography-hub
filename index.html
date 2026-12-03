@@ -77,7 +77,69 @@
     <section id="theory">
       <div class="section-header">
         <h2>2. Understanding Surface Wave Tomography</h2>
-        <span class="badge">Theory &amp; Equations</span>
+        <span class="badge">Start Here &amp; Theory</span>
+      </div>
+
+      <div class="card" style="margin-bottom: 18px;">
+        <h3>The Big Picture: Like a Medical CT Scan of the Earth</h3>
+        <p>
+          At its core, <strong>surface wave tomography is a 3D CT scan of the Earth’s crust and upper mantle</strong>, using earthquakes instead of X-rays:
+        </p>
+        <ul>
+          <li><strong>Earthquakes send surface ripples</strong> (Rayleigh &amp; Love waves) across the Indo-Burma Ranges and Bengal Basin to our seismic stations.</li>
+          <li><strong>Different wave periods feel different depths (Dispersion):</strong> Short periods ($10\text{ s}$) travel shallow and feel upper-crustal sediments/basins; long periods ($35\text{–}80\text{ s}$) penetrate deeper into the lower crust and upper mantle.</li>
+          <li><strong>Wave speed ($V_S$) tells us what rock is down there:</strong> Slower speeds mean softer sediments, hot rock, or partial melt; faster speeds mean cold, rigid, crystalline lithosphere.</li>
+          <li><strong>Our goal:</strong> Measure how fast waves travel between earthquakes and stations at each period, turn those paths into <strong>2D speed maps</strong> per period, and invert those maps into a <strong>3D shear-wave velocity ($V_S$) model</strong> with depth.</li>
+        </ul>
+
+        <div class="table-wrap" style="margin-top: 14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th>What It Does (Plain English)</th>
+                <th>Input &rarr; Output</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Step 0: Picking &amp; Data QC</strong></td>
+                <td>Inspect downloaded earthquake waveforms and pick the wave's arrival speed vs. period (the <em>dispersion curve</em>) using <code>do_mft</code>, auto-picking, or the browser QC studio.</td>
+                <td>Raw SAC waveforms &rarr; <code>.disp</code> / <code>.dsp</code> curve picks</td>
+              </tr>
+              <tr>
+                <td><strong>Step 1: Clean &amp; Filter</strong></td>
+                <td>Harvest all <code>.disp</code> picks and remove noisy/unphysical outliers (keeping speeds within $1.5\text{–}4.5\text{ km/s}$).</td>
+                <td>Raw picks &rarr; Clean dispersion catalog</td>
+              </tr>
+              <tr>
+                <td><strong>Step 2: Raypaths &amp; Grid ($\mathbf{G}$)</strong></td>
+                <td>Divide the map into $0.5^\circ \times 0.5^\circ$ boxes, draw great-circle raypaths from earthquakes to stations, and measure how many km each ray spends in each box.</td>
+                <td>Clean picks &rarr; Raypath maps &amp; sensitivity matrix $\mathbf{G}$</td>
+              </tr>
+              <tr>
+                <td><strong>Step 3: 2D Tomography</strong></td>
+                <td>Solve the puzzle at each period ($10\text{–}35\text{ s}$): <em>&ldquo;Given the total travel time of each ray, what speed must each map box have?&rdquo;</em></td>
+                <td>Matrix $\mathbf{G}$ + travel times &rarr; 2D speed maps per period</td>
+              </tr>
+              <tr>
+                <td><strong>Step 4: Checkerboard Test</strong></td>
+                <td><strong>Sanity check:</strong> Create a fake checkerboard Earth (alternating fast/slow squares), simulate rays through it, and invert. Clear squares = trustworthy coverage; smeared squares = blind spots.</td>
+                <td>Synthetic checkerboard &rarr; Resolution maps ($R$)</td>
+              </tr>
+              <tr>
+                <td><strong>Step 5: 1D Depth Inversion</strong></td>
+                <td>At every grid point on the map, take its speeds across all periods and use CPS <code>surf96</code> to convert <em>Speed vs. Period</em> into <em>$V_S$ vs. Depth (km)</em>.</td>
+                <td>2D period maps &rarr; 1D $V_S(z)$ profile at each node</td>
+              </tr>
+              <tr>
+                <td><strong>Step 6: 3D Velocity Model</strong></td>
+                <td>Stitch all 1D depth profiles together into horizontal depth slices (e.g., $10, 25, 40\text{ km}$) and vertical cross-sections across the region.</td>
+                <td>All 1D profiles &rarr; Final 3D $V_S$ slices &amp; cross-sections</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div class="card-grid">
@@ -227,7 +289,8 @@
           <h3>Phase 2: Full-Dataset Scale-Up (Next)</h3>
           <ul>
             <li><strong>Extend Periods:</strong> Expand Step 3–6 from $10\text{–}35\text{ s}$ up to $60\text{–}80\text{ s}$ (clean picks already exist up to $200\text{ s}$) to constrain lithospheric mantle depths ($40\text{–}100\text{ km}$).</li>
-            <li><strong>Add Events:</strong> Integrate the 76 additional events in <code>New_Events_With_Magnitude/</code> to close azimuthal gaps and increase smoothing ($\lambda_L$) cleanly.</li>
+            <li><strong>Add Events:</strong> Integrate the 76 additional events in <code>New_Events_With_Magnitude/</code> (from <code>downloads_surface_wave/</code>: 8,123 vertical traces across 110 stations, 3,582 unique raypaths) to close azimuthal gaps.</li>
+            <li><strong>Interactive QC &amp; Repicking:</strong> Use <code>web_review_app.py</code> (port <code>5005</code>) for 1-click Accept/Reject/Repick and <code>repick_tool.py</code> for trace-level interactive or native <code>do_mft</code> refinement.</li>
             <li><strong>Ambient Noise + Bias Correction:</strong> Combine <code>ambinat_noise_tomography/</code> (short periods 5–20 s) with earthquake dispersion after a Liang-style overlapping-path bias audit, then run <code>DSurfTomo</code>.</li>
           </ul>
         </div>
@@ -330,9 +393,16 @@
         <h3>Directory Structure &amp; Key Scripts</h3>
         <pre><code>/home/tapaswi/PhD/Weeklydevelopment/Surface_wave/
 ├── do_mft_dispersion.sh                     # Interactive CPS do_mft picking wrapper
-├── Tomography_disper/                       # 20+ picked event directories (.disp/.dsp)
-├── New_Events_With_Magnitude/               # 76 additional events ready for expansion
+├── do_mft_new.sh                            # Updated do_mft wrapper for new event batches
+├── web_review_app.py                        # Browser QC &amp; Repick Studio (python web_review_app.py --port 5005)
+├── repick_tool.py                           # CLI &amp; interactive GUI / native do_mft trace repicker
+├── batch_preprocess_and_auto_pick.py        # Automated waveform preprocessing &amp; dispersion auto-picking
+├── repick_all_to_200s_and_render.py         # Batch repicking up to 200 s and diagnostic rendering
+├── downloads_surface_wave/                  # 76 raw WILBER3 earthquake archives (8,123 Z-traces)
+├── Tomography_disper/                       # 20+ original picked event directories (.disp/.dsp)
+├── New_Events_With_Magnitude/               # 76 organized event folders ready for QC &amp; expansion
 └── Tomography_tutorial/
+    ├── 00_Downloaded_Events_Inspection/     # Step 0 dataset inspection guide, raypath maps &amp; CSV catalogs
     ├── 01_Data_Extraction_and_QC/           # bash run_step1.sh  (extract_and_qc_dispersion.py)
     ├── 02_Raypath_Coverage/                 # bash run_step2.sh  (build_raypaths_and_matrix_G.py)
     ├── 03_2D_Tomography/                    # bash run_step3.sh  (invert_2d_group_velocity.py)
