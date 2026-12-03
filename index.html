@@ -143,54 +143,101 @@
         </div>
       </div>
 
+      <div class="card" style="margin-bottom: 18px;">
+        <h3>2.1 Step-by-Step Theory Without Math (Synthesizing Liang 2026 &amp; Borah 2013)</h3>
+        <ol>
+          <li><strong>Step 1 &mdash; Sources &amp; Dispersion (Why Waves Separate):</strong> Earthquakes (and ambient noise cross-correlations between station pairs) generate Rayleigh and Love surface waves. Short-period waves ($5\text{–}15\text{ s}$) travel near the surface and feel shallow basins; long-period waves ($35\text{–}100\text{ s}$) reach deeper into the crust and upper mantle.</li>
+          <li><strong>Step 2 &mdash; Picking Speed vs. Period (MFT / AFTAN):</strong> Using <code>do_mft</code> (Borah Ch. 4) or <code>AFTAN</code> (Liang 2026), each seismogram is passed through narrow period filters to measure how fast the wave packet travels at each period ($U(T)$ or $c(T)$).</li>
+          <li><strong>Step 3 &mdash; Combining Noise &amp; Earthquakes (Liang 2026):</strong> Ambient noise covers short periods ($5\text{–}20\text{ s}$) while earthquakes cover longer periods ($15\text{–}100\text{ s}$). Liang compares overlapping paths ($&lt;50\text{ km}$) and subtracts any systematic velocity offset before joint inversion.</li>
+          <li><strong>Step 4 &mdash; Turning Path Speeds into 2D Maps:</strong> Each ray&rsquo;s total travel time is the sum of time spent in every map grid box it crosses. Solving all rays together reveals which boxes are fast (cold/rigid rock) and which are slow (sediments/hot rock). Borah (2013) bends rays using Fast Marching (<code>FMST</code>) in the crust and Two-Plane-Wave interference in the mantle.</li>
+          <li><strong>Step 5 &mdash; Checking Trustworthiness (Checkerboard &amp; Zelt $R$):</strong> Both theses test a synthetic alternating fast/slow checkerboard pattern with the real ray geometry. Where squares recover cleanly ($R \ge 0.7$), the map is reliable.</li>
+          <li><strong>Step 6 &mdash; From 2D Maps to 3D Depth ($V_S$):</strong>
+            <ul>
+              <li><em>Borah (2013) 2-Step Method:</em> Invert the 2D maps first, then at each map point invert the dispersion curve into a 1D $V_S(z)$ depth profile (<code>surf96</code>) and stitch them into 3D.</li>
+              <li><em>Liang (2026) 1-Step Method (<code>DSurfTomo</code>):</em> Skip intermediate 2D maps and invert all path travel times directly for 3D $V_S(x,y,z)$ with 3D curved rays.</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+
+      <div class="card" style="margin-bottom: 18px;">
+        <h3>2.2 Symbol Dictionary (Names &amp; Plain-English Meanings)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Name / How to Say It</th>
+                <th>What It Means</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>$T$</td><td>Period (seconds)</td><td>Time for one full wave cycle; larger $T$ = deeper penetration.</td></tr>
+              <tr><td>$\omega$</td><td><em>Omega</em> (rad/s)</td><td>Angular frequency ($\omega = 2\pi / T$).</td></tr>
+              <tr><td>$k$</td><td>Wavenumber (rad/km)</td><td>Spatial frequency ($k = 2\pi / \text{wavelength}$).</td></tr>
+              <tr><td>$c,\; U$</td><td>Phase &amp; Group Velocity (km/s)</td><td>$c$ = speed of one wave crest; $U$ = speed of the wave-packet energy envelope (measured by <code>do_mft</code>).</td></tr>
+              <tr><td>$V_S$</td><td>Shear-wave velocity (km/s)</td><td>Speed of S-waves in rock at depth $z$; our final 3D target.</td></tr>
+              <tr><td>$s,\; s_0,\; \delta s$</td><td>Slowness (s/km) &amp; <em>Delta</em> $s$</td><td>$s = 1/U$ (flipping speed makes travel time linear!). $s_0$ = average background; $\delta s$ = difference from average.</td></tr>
+              <tr><td>$t_i,\; t_i^{\text{obs}},\; t_i^0,\; \delta t_i$</td><td>Travel time &amp; Residual</td><td>$t_i^{\text{obs}}$ = measured time for ray $i$; $t_i^0$ = time in uniform model; $\delta t_i = t_i^{\text{obs}} - t_i^0$.</td></tr>
+              <tr><td>$\Delta$</td><td><em>Capital Delta</em> (km or &deg;)</td><td>Epicentral distance from earthquake to station.</td></tr>
+              <tr><td>$\mathbf{G}$</td><td>Sensitivity Matrix</td><td>Table where $G_{ij}$ = exact km that ray $i$ spends inside grid box $j$.</td></tr>
+              <tr><td>$\mathbf{L}$</td><td>Laplacian Matrix</td><td>Compares each grid box to its neighbors to penalize jagged jumps.</td></tr>
+              <tr><td>$\lambda_L,\; \lambda_D$</td><td><em>Lambda</em> (weights)</td><td>Tuning knobs: $\lambda_L$ controls smoothness; $\lambda_D$ controls damping (how far $\delta s$ can stray from 0).</td></tr>
+              <tr><td>$\varepsilon,\; \eta$</td><td><em>Epsilon</em> &amp; <em>Eta</em></td><td>Borah (2013) <code>FMST</code> damping ($\varepsilon$) and smoothing ($\eta$) weights.</td></tr>
+              <tr><td>$\Phi$</td><td><em>Capital Phi</em></td><td>Objective (cost) function: total error + smoothness penalty we minimize.</td></tr>
+              <tr><td>$\|\mathbf{v}\|_2$</td><td>L2 Norm</td><td>Euclidean length of vector $\mathbf{v}$ ($\sqrt{v_1^2 + v_2^2 + \dots}$).</td></tr>
+              <tr><td>$R_i$</td><td>Zelt Resolvability (0 to 1)</td><td>Checkerboard similarity score at cell $i$ ($R \ge 0.7$ = well-resolved).</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="card-grid">
         <div class="card">
-          <h3>2.1 Surface Wave Dispersion Physics</h3>
-          <p>Rayleigh and Love waves are dispersive because longer-period waves penetrate deeper into the Earth, where shear-wave velocity $V_S$ generally increases with depth.</p>
+          <h3>2.3 Level 1 Math: From $\text{Speed} = \frac{\text{Distance}}{\text{Time}}$ to Slowness</h3>
+          <p>In school physics, $\text{Time} = \frac{\text{Distance}}{\text{Speed}}$. If a wave crosses two rock boxes with speeds $U_1$ and $U_2$, dividing by unknowns is nonlinear. So we define <strong>slowness</strong> $s = 1/U$:</p>
+          <div class="eq-box">
+            $$t = d_1 s_1 + d_2 s_2 \quad \Longrightarrow \quad t_i = \sum_{j=1}^{M} G_{ij}\,s_j$$
+          </div>
+          <ul>
+            <li>Now travel time is just <strong>multiplying distance ($G_{ij}$) by slowness ($s_j$) and adding them up</strong>.</li>
+            <li>Subtracting a uniform background slowness $s_0$ gives the linear perturbation equation: $\delta t_i = \sum_{j=1}^{M} G_{ij}\,\delta s_j$, or in matrix form $\mathbf{G}\,\delta\mathbf{s} = \delta\mathbf{t}$.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>2.4 Level 2 Math: Dispersion &amp; Depth Physics</h3>
+          <p>Phase velocity $c$ tracks a single crest; group velocity $U$ tracks the energy packet measured by MFT/AFTAN:</p>
           <div class="eq-box">
             $$c(\omega) = \frac{\omega}{k(\omega)}, \qquad U(\omega) = \frac{d\omega}{dk} = \frac{c}{1 - \frac{\omega}{c}\frac{dc}{d\omega}}$$
           </div>
           <ul>
-            <li><strong>Phase Velocity $c(T)$:</strong> Speed of an individual monochromatic wave crest. Requires knowing the source initial phase (or inter-station EGFs with a $\pi/4$ shift).</li>
-            <li><strong>Group Velocity $U(T)$:</strong> Speed of the wave-packet energy envelope. Directly measurable from single-station earthquake recordings via MFT / AFTAN without knowing the source mechanism.</li>
-            <li><strong>Depth Sensitivity:</strong> Fundamental-mode Rayleigh waves at period $T$ are primarily sensitive to $V_S$ at depths around $\sim \lambda/3$ to $\lambda/2$ (e.g., $T = 10\text{ s}$ probes shallow basins $5\text{–}15\text{ km}$; $T = 35\text{ s}$ probes mid-to-lower crust $25\text{–}45\text{ km}$; $T = 80\text{ s}$ probes upper mantle $80\text{–}120\text{ km}$).</li>
+            <li>Because $c$ depends on frequency $\omega$, the derivative $\frac{dc}{d\omega} \neq 0$, making $U$ different from $c$.</li>
+            <li>Rayleigh waves at period $T$ peak in sensitivity to $V_S$ around $\sim \lambda/3$ to $\lambda/2$ depth ($10\text{ s} \approx 5\text{–}15\text{ km}$; $35\text{ s} \approx 25\text{–}45\text{ km}$; $80\text{ s} \approx 80\text{–}120\text{ km}$).</li>
           </ul>
         </div>
 
         <div class="card">
-          <h3>2.2 Forward Problem &amp; Linearization</h3>
-          <p>For a ray path $L_i$ between source and receiver at period $T$, the traveltime $t_i$ is the path integral of slowness $s(\mathbf{x}) = 1 / U(\mathbf{x})$:</p>
+          <h3>2.5 Level 3 Math: Regularization (LSQR &amp; L-Curve)</h3>
+          <p>Some map boxes have no rays, so $\mathbf{G}\,\delta\mathbf{s} = \delta\mathbf{t}$ cannot be solved by plain division. We minimize a balanced cost function $\Phi$:</p>
           <div class="eq-box">
-            $$t_i(T) = \int_{L_i} s(\mathbf{x}, T)\,dl \quad \Longrightarrow \quad \delta t_i = t_i^{\text{obs}} - t_i^0 = \sum_{j=1}^{M} G_{ij}\,\delta s_j$$
+            $$\Phi(\delta\mathbf{s}) = \underbrace{\|\mathbf{G}\,\delta\mathbf{s} - \delta\mathbf{t}\|_2^2}_{\text{fit the data}} + \underbrace{\lambda_L^2 \|\mathbf{L}\,\delta\mathbf{s}\|_2^2}_{\text{keep map smooth}} + \underbrace{\lambda_D^2 \|\delta\mathbf{s}\|_2^2}_{\text{avoid wild spikes}}$$
           </div>
           <ul>
-            <li><strong>Sensitivity Matrix $\mathbf{G}$:</strong> $G_{ij}$ is the exact arc length (km) of ray $i$ inside grid cell $j$.</li>
-            <li><strong>Reference Model $s_0$:</strong> Harmonic mean of observed velocities ($s_0 = \overline{1/U_i}$), giving $t_i^0 = \Delta_i s_0$.</li>
-            <li><strong>Curved vs. Straight Rays:</strong> Straight great-circle rays work well for smooth regional gradients, whereas FMM (Eikonal solver) and `DSurfTomo` re-trace curved rays honoring Fermat's Principle in strong lateral contrasts.</li>
+            <li><strong>L-Curve:</strong> Plotting roughness $\|\mathbf{L}\delta\mathbf{s}\|_2$ vs. data error $\|\mathbf{G}\delta\mathbf{s}-\delta\mathbf{t}\|_2$ for different $\lambda_L$ picks the &ldquo;corner&rdquo; between noisy speckles and over-blurred maps.</li>
+            <li><strong>Borah (2013) Subspace:</strong> Uses the same idea with damping $\varepsilon$ and smoothing $\eta$ in <code>FMST</code>.</li>
           </ul>
         </div>
 
         <div class="card">
-          <h3>2.3 Regularized Inverse Problem (LSQR &amp; L-Curve)</h3>
-          <p>Because ray coverage is uneven, $\mathbf{G}\,\delta\mathbf{s} = \delta\mathbf{t}$ is mixed-determined. We minimize a Tikhonov objective balancing data misfit, spatial smoothness, and model norm:</p>
+          <h3>2.6 Level 4 Math: Thesis Upgrades (Curved Rays, TPW &amp; 3D)</h3>
+          <p>Both theses go beyond straight-ray 2D maps:</p>
           <div class="eq-box">
-            $$\Phi(\delta\mathbf{s}) = \|\mathbf{G}\,\delta\mathbf{s} - \delta\mathbf{t}\|_2^2 + \lambda_L^2 \|\mathbf{L}\,\delta\mathbf{s}\|_2^2 + \lambda_D^2 \|\delta\mathbf{s}\|_2^2$$
+            $$|\nabla t(\mathbf{x})| = s(\mathbf{x}) \quad (\text{Eikonal}), \qquad R_i = 1 - \frac{\sum_{k \in \mathcal{N}(i)} (v_k^{\text{true}} - v_k^{\text{rec}})^2}{\sum_{k \in \mathcal{N}(i)} \left[(v_k^{\text{true}})^2 + (v_k^{\text{rec}})^2\right]}$$
           </div>
           <ul>
-            <li><strong>Laplacian $\mathbf{L}$:</strong> 5-point discrete 2D Laplacian penalizing rough jumps between adjacent cells.</li>
-            <li><strong>L-Curve Trade-off:</strong> Plotting model roughness $\|\mathbf{L}\delta\mathbf{s}\|_2$ against data misfit $\|\mathbf{G}\delta\mathbf{s}-\delta\mathbf{t}\|_2$ for varying $\lambda_L$ identifies the optimal "corner" (avoiding under-damped speckles or over-smoothed blurring).</li>
-          </ul>
-        </div>
-
-        <div class="card">
-          <h3>2.4 Resolution &amp; 1D-to-3D $V_S$ Inversion</h3>
-          <p>Ray hit-counts alone do not guarantee resolution—rays must <em>cross</em> at multiple azimuths.</p>
-          <div class="eq-box">
-            $$R_i = 1 - \frac{\sum_{k \in \mathcal{N}(i)} (v_k^{\text{true}} - v_k^{\text{rec}})^2}{\sum_{k \in \mathcal{N}(i)} \left[(v_k^{\text{true}})^2 + (v_k^{\text{rec}})^2\right]}$$
-          </div>
-          <ul>
-            <li><strong>Zelt (1998) Resolvability $R$:</strong> Measures local checkerboard recovery ($R=1$ is perfect; $R \ge 0.7$ marks well-resolved structure).</li>
-            <li><strong>2-Step vs. 1-Step 3D:</strong> Classic 2-step tomography inverts 2D $U(x,y;T)$ maps first, then runs 1D $V_S(z)$ inversion (`surf96`) at every grid node. Direct 1-step (`DSurfTomo`) inverts path dispersion directly for 3D $V_S(x,y,z)$.</li>
+            <li><strong>Borah (2013):</strong> Ch. 4 solves the Eikonal equation (<code>FMM</code>) for curved rays; Ch. 5 models incoming waves as Two-Plane-Waves ($A_1 e^{i\phi_1} + A_2 e^{i\phi_2}$) for mantle phase velocity.</li>
+            <li><strong>Liang (2026) <code>DSurfTomo</code>:</strong> Combines 3D curved ray tracing with depth sensitivity $\frac{\partial c}{\partial V_S}$ to invert directly for $V_S(x,y,z)$ in one step ($\lambda=50$).</li>
           </ul>
         </div>
       </div>
