@@ -24,8 +24,9 @@
         <a href="#theses">3. Thesis Methodologies</a>
         <a href="#roadmap">4. My PhD Methodology</a>
         <a href="#results">5. 20-Event Trial Results</a>
-        <a href="#codes">6. Code &amp; Script Locations</a>
-        <a href="#updates">7. Experiment Log &amp; Sync</a>
+        <a href="#comparison">6. Comparison &amp; Publishable Edge</a>
+        <a href="#codes">7. Code &amp; Script Locations</a>
+        <a href="#updates">8. Experiment Log &amp; Sync</a>
       </nav>
     </div>
     <div class="sidebar-footer">
@@ -382,10 +383,82 @@
       </div>
     </section>
 
-    <!-- Section 6: Code & Script Locations -->
+    <!-- Section 6: Comparison & Publishable Edge -->
+    <section id="comparison">
+      <div class="section-header">
+        <h2>6. Comparison With Literature &amp; What We Need for Publication</h2>
+        <span class="badge">Benchmark &amp; Novelty</span>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom: 18px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Liang (2026) — Burma Plate</th>
+              <th>Borah (2013) — Dharwar Craton</th>
+              <th>Our 20-Event Trial (Now)</th>
+              <th>Target Publishable Study (Next)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Dataset Size</strong></td>
+              <td>90 ANT stations + 100 events (+ Bai et al., 2021)</td>
+              <td>35 ANT stations + 113 mantle events</td>
+              <td>20 events, 590 unique paths (17,460 clean picks)</td>
+              <td><strong>96+ events</strong> (20 trial + 76 new = 3,582+ paths) + <code>ambinat_noise_tomography/</code></td>
+            </tr>
+            <tr>
+              <td><strong>Period Band &amp; Depth</strong></td>
+              <td>7–100 s (crust + upper mantle)</td>
+              <td>5–28 s (crust) &amp; 20–80 s (mantle)</td>
+              <td>10–35 s (crustal focus: 7.5–65 km)</td>
+              <td><strong>5–80 s</strong> (5–20 s ANT + 15–80 s EQ) &rarr; 0–100+ km</td>
+            </tr>
+            <tr>
+              <td><strong>Grid &amp; Resolution</strong></td>
+              <td>$0.5^\circ \times 0.5^\circ$; $1.0^\circ\text{–}2.0^\circ$ checkerboards</td>
+              <td>$0.5^\circ$ checkerboard; $75\%$ cells Zelt $R=0.9$</td>
+              <td>$0.5^\circ \times 0.5^\circ$ (640 nodes); best $1.5^\circ$ $r = 0.692$ at 35 s</td>
+              <td><strong>Sub-$1.0^\circ$ resolved core</strong> ($R \ge 0.7$) across Bengal Basin, Shillong &amp; Indo-Burma</td>
+            </tr>
+            <tr>
+              <td><strong>Inversion Method</strong></td>
+              <td>1-step curved-ray <code>DSurfTomo</code></td>
+              <td>2-step <code>FMST</code> + Two-Plane-Wave</td>
+              <td>2-step straight-ray LSQR + <code>surf96</code> (mean RMS $0.1568\text{ km/s}$)</td>
+              <td><strong>Head-to-head 2-step vs. 1-step <code>DSurfTomo</code> benchmark</strong> on identical data</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card-grid">
+        <div class="card">
+          <h3>What Is Still Missing in Our 20-Event Trial</h3>
+          <ul>
+            <li><strong>Depth Reach ($T \le 35\text{ s}$):</strong> Current 10–35 s inversion resolves the crust well, but cannot independently constrain the subducting Indo-Burma slab or lithospheric mantle ($45\text{–}100\text{ km}$).</li>
+            <li><strong>Azimuthal Gaps &amp; $1.0^\circ$ Recovery:</strong> With only 20 events (590 paths), $1.5^\circ$ checkerboards recover cleanly ($r = 0.692$), whereas $1.0^\circ$ features smear in central Bangladesh and southern Bay of Bengal.</li>
+            <li><strong>Shallow Basin Sensitivity ($T &lt; 10\text{ s}$):</strong> Earthquake waves attenuate/scatter at very short periods; ambient noise cross-correlations are needed to image shallow Bengal Basin sediments.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>What We Show Extra for Publication</h3>
+          <ul>
+            <li><strong>1. Dense New Coverage Across a Key Transition:</strong> Integrating the <code>XR</code>, <code>TM</code>, and <code>IN</code> arrays with 96+ events + ANT directly bridges the <strong>Bengal Basin &ndash; Shillong Plateau &ndash; Indo-Burma Ranges</strong> at higher path density than prior regional models.</li>
+            <li><strong>2. Methodological Benchmark (2-Step vs. <code>DSurfTomo</code>):</strong> Quantifying how curved-ray 1-step inversion improves over straight-ray 2-step inversion across extreme lateral contrasts (thick low-$V_S$ Bengal sediments vs. high-$V_S$ Indian/Shillong crust).</li>
+            <li><strong>3. Auditable Bias &amp; Uncertainty:</strong> Explicit ANT-vs-earthquake overlapping-path bias correction, Zelt $R \ge 0.7$ masking, and transparent human-in-the-loop dispersion QC.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 7: Code & Script Locations -->
     <section id="codes">
       <div class="section-header">
-        <h2>6. Locations of Codes, Data &amp; Trial Scripts</h2>
+        <h2>7. Locations of Codes, Data &amp; Trial Scripts</h2>
         <span class="badge">Workspace Map</span>
       </div>
 
@@ -421,10 +494,10 @@
       </div>
     </section>
 
-    <!-- Section 7: Experiment Log & How to Update -->
+    <!-- Section 8: Experiment Log & How to Update -->
     <section id="updates">
       <div class="section-header">
-        <h2>7. Experiment Log &amp; How to Update With New Results</h2>
+        <h2>8. Experiment Log &amp; How to Update With New Results</h2>
         <span class="badge">Self-Updating Workflow</span>
       </div>
 
